@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Signage Display</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05001F;
+      --surface: #0b062d;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-light: #60a5fa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --alert: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3rem;
+      user-select: none;
+    }
+
+    /* Top Status Bar */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      color: var(--accent-light);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .dot.offline {
+      background-color: var(--alert);
+      box-shadow: 0 0 8px var(--alert);
+    }
+
+    /* Idle Screen */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    #clock {
+      font-size: clamp(4.5rem, 12vw, 9rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    #date {
+      font-size: clamp(1.25rem, 3vw, 2.25rem);
+      color: var(--accent-light);
+      margin-top: 1.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    #idle-subtext {
+      margin-top: 2rem;
+      font-size: 1.1rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+    }
+
+    /* Notification Overlay */
+    #alert-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 4rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 50;
+    }
+
+    #alert-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .alert-card {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--surface);
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      padding: 4rem 3rem;
+      box-shadow: 0 0 60px rgba(59, 130, 246, 0.25);
+    }
+
+    /* Type Modifiers */
+    #alert-overlay.type-alert .alert-card {
+      border-color: var(--alert);
+      box-shadow: 0 0 80px rgba(239, 68, 68, 0.35);
+      animation: pulseBorder 1.2s infinite;
+    }
+
+    #alert-overlay.type-success .alert-card {
+      border-color: var(--success);
+      box-shadow: 0 0 60px rgba(16, 185, 129, 0.25);
+    }
+
+    #alert-overlay.type-warning .alert-card {
+      border-color: var(--warning);
+      box-shadow: 0 0 60px rgba(245, 158, 11, 0.25);
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    #alert-badge {
+      display: inline-block;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--accent-light);
+      margin-bottom: 1.5rem;
+    }
+
+    #alert-overlay.type-alert #alert-badge {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    #alert-overlay.type-success #alert-badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    #alert-title {
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+
+    #alert-body {
+      font-size: clamp(1.5rem, 3.5vw, 2.75rem);
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Countdown Bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      margin-top: 3rem;
+      overflow: hidden;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transform-origin: left;
+    }
+
+    #alert-overlay.type-alert #progress-fill { background: var(--alert); }
+    #alert-overlay.type-success #progress-fill { background: var(--success); }
+    #alert-overlay.type-warning #progress-fill { background: var(--warning); }
+
+    /* Footer */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 1.25rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    #test-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #test-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="status-pill">
+      <span class="dot" id="conn-dot"></span>
+      <span id="conn-text">ONLINE // LISTENING</span>
+    </div>
+    <div id="station-label">TERMINAL 01</div>
+  </header>
+
+  <main>
+    <div id="clock">00:00:00</div>
+    <div id="date">LOADING DATE...</div>
+    <div id="idle-subtext">SYSTEM READY // AWAITING DISPATCH</div>
+  </main>
+
+  <footer>
+    <span>OLLYISAFISH // DISPLAY NODE</span>
+    <button id="test-btn" onclick="triggerTest()">SIMULATE ALERT</button>
+  </footer>
+
+  <!-- Full-Screen Notification Overlay -->
+  <div id="alert-overlay">
+    <div class="alert-card">
+      <div id="alert-badge">INCOMING DISPATCH</div>
+      <div id="alert-title">TITLE</div>
+      <div id="alert-body">Message details go here.</div>
+      <div class="progress-track">
+        <div id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzQ1G17CHmVmwz05v2XQFEm-HNk3APuRBwCnOITJk9N0I9093jI-EVcqAdTd6hfeWSx/exec';
+    const POLL_INTERVAL_MS = 2500;
+
+    let lastSeenId = null;
+    let isFirstLoad = true;
+    let alertQueue = [];
+    let isDisplaying = false;
+
+    // 1. Live Clock & Date
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', {
+        hour12: true,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      document.getElementById('date').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Poll Google Apps Script
+    async function pollFeed() {
+      if (!API_URL || API_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) return;
+
+      try {
+        const res = await fetch(API_URL, { cache: 'no-store' });
+        const data = await res.json();
+
+        setOnline(true);
+
+        if (data.message && data.message.id) {
+          // On initial page load, record the last ID so old alerts don't fire immediately
+          if (isFirstLoad) {
+            lastSeenId = data.message.id;
+            isFirstLoad = false;
+            return;
+          }
+
+          if (data.message.id !== lastSeenId) {
+            lastSeenId = data.message.id;
+            alertQueue.push(data.message);
+            processQueue();
+          }
+        } else {
+          isFirstLoad = false;
+        }
+      } catch (err) {
+        console.error('Polling error:', err);
+        setOnline(false);
+      }
+    }
+
+    function setOnline(online) {
+      const dot = document.getElementById('conn-dot');
+      const text = document.getElementById('conn-text');
+      if (online) {
+        dot.classList.remove('offline');
+        text.textContent = 'ONLINE // LISTENING';
+      } else {
+        dot.classList.add('offline');
+        text.textContent = 'RECONNECTING...';
+      }
+    }
+
+    // 3. Queue & 30-Second Display Controller
+    function processQueue() {
+      if (isDisplaying || alertQueue.length === 0) return;
+
+      isDisplaying = true;
+      const msg = alertQueue.shift();
+      const durationSec = msg.duration || 30;
+
+      const overlay = document.getElementById('alert-overlay');
+      const badge = document.getElementById('alert-badge');
+      const title = document.getElementById('alert-title');
+      const body = document.getElementById('alert-body');
+      const fill = document.getElementById('progress-fill');
+
+      // Reset classes & apply type ('info', 'alert', 'success', 'warning')
+      overlay.className = 'active type-' + (msg.type || 'info');
+      badge.textContent = (msg.type || 'DISPATCH').toUpperCase();
+      title.textContent = msg.title || 'NOTIFICATION';
+      body.textContent = msg.body || '';
+
+      // Animate countdown bar smoothly
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(1)';
+      void fill.offsetWidth; // Force reflow
+      fill.style.transition = `transform ${durationSec}s linear`;
+      fill.style.transform = 'scaleX(0)';
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        isDisplaying = false;
+        setTimeout(processQueue, 300); // Brief pause before next queued alert
+      }, durationSec * 1000);
+    }
+
+    // Local test helper
+    function triggerTest() {
+      alertQueue.push({
+        id: 'test-' + Date.now(),
+        title: 'DOOR 02 RINGING',
+        body: 'Visitor waiting at North Entrance.',
+        type: 'alert',
+        duration: 10
+      });
+      processQueue();
+    }
+
+    setInterval(pollFeed, POLL_INTERVAL_MS);
+    pollFeed();
+  </script>
+</body>
+</html>
