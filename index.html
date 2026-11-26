@@ -51,6 +51,12 @@
       color: var(--muted);
     }
 
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
     .status-pill {
       display: flex;
       align-items: center;
@@ -60,6 +66,15 @@
       padding: 0.4rem 0.9rem;
       border-radius: 6px;
       color: var(--accent-light);
+      font-size: 0.9rem;
+    }
+
+    .status-pill.clickable {
+      cursor: pointer;
+    }
+
+    .status-pill.clickable:hover {
+      border-color: var(--accent);
     }
 
     .dot {
@@ -73,6 +88,11 @@
     .dot.offline {
       background-color: var(--alert);
       box-shadow: 0 0 8px var(--alert);
+    }
+
+    .dot.warn {
+      background-color: var(--warning);
+      box-shadow: 0 0 8px var(--warning);
     }
 
     /* Idle Screen */
@@ -188,6 +208,11 @@
       color: #6ee7b7;
     }
 
+    #alert-overlay.type-warning #alert-badge {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
     #alert-title {
       font-size: clamp(2.5rem, 6vw, 5rem);
       font-weight: 800;
@@ -234,8 +259,14 @@
       color: var(--muted);
     }
 
-    #test-btn {
-      background: transparent;
+    .footer-controls {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .mini-btn, .mini-select {
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted);
       font-family: inherit;
@@ -245,18 +276,24 @@
       cursor: pointer;
     }
 
-    #test-btn:hover {
+    .mini-btn:hover, .mini-select:hover {
       border-color: var(--accent);
       color: var(--text);
     }
   </style>
 </head>
-<body>
+<body onclick="unlockAudio()">
 
   <header>
-    <div class="status-pill">
-      <span class="dot" id="conn-dot"></span>
-      <span id="conn-text">ONLINE // LISTENING</span>
+    <div class="header-left">
+      <div class="status-pill">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-text">ONLINE // LISTENING</span>
+      </div>
+      <div class="status-pill clickable" id="audio-pill" onclick="unlockAudio()">
+        <span class="dot warn" id="audio-dot"></span>
+        <span id="audio-text">AUDIO: CLICK TO UNLOCK</span>
+      </div>
     </div>
     <div id="station-label">TERMINAL 01</div>
   </header>
@@ -269,7 +306,19 @@
 
   <footer>
     <span>OLLYISAFISH // DISPLAY NODE</span>
-    <button id="test-btn" onclick="triggerTest()">SIMULATE ALERT</button>
+    <div class="footer-controls">
+      <select id="test-sound-select" class="mini-select" title="Choose test sound">
+        <option value="alert_01">alert_01 (Doorbell)</option>
+        <option value="alert_02">alert_02 (Badge Scan)</option>
+        <option value="alert_03">alert_03 (Urgent Pulse)</option>
+        <option value="alert_04">alert_04 (Terminal Ping)</option>
+        <option value="alert_05">alert_05 (Soft Notice)</option>
+        <option value="alert_06">alert_06 (PA Chime)</option>
+        <option value="none">none (Silent)</option>
+      </select>
+      <button class="mini-btn" onclick="previewSelectedSound()">TEST AUDIO</button>
+      <button class="mini-btn" onclick="triggerTest()">SIMULATE ALERT</button>
+    </div>
   </footer>
 
   <!-- Full-Screen Notification Overlay -->
@@ -293,8 +342,106 @@
     let isFirstLoad = true;
     let alertQueue = [];
     let isDisplaying = false;
+    let audioCtx = null;
 
-    // 1. Live Clock & Date
+    // ==========================================
+    // 1. WEB AUDIO API SYNTHESIZER ENGINE
+    // ==========================================
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      document.getElementById('audio-dot').classList.remove('warn');
+      document.getElementById('audio-text').textContent = 'AUDIO: ARMED';
+    }
+
+    function playTone(freq, startTime, duration, type = 'sine', volume = 0.25) {
+      if (!audioCtx) unlockAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      // Smooth attack and exponential decay to prevent speaker clicks
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    }
+
+    const SOUND_LIBRARY = {
+      // alert_01: Classic Two-Tone Doorbell (E5 -> C5)
+      alert_01(now) {
+        playTone(659.25, now, 0.45, 'sine', 0.3);
+        playTone(523.25, now + 0.35, 0.75, 'sine', 0.3);
+      },
+
+      // alert_02: Crisp Badge Check-In (C5 -> E5 -> G5)
+      alert_02(now) {
+        playTone(523.25, now, 0.14, 'triangle', 0.25);
+        playTone(659.25, now + 0.12, 0.14, 'triangle', 0.25);
+        playTone(783.99, now + 0.24, 0.35, 'triangle', 0.28);
+      },
+
+      // alert_03: Urgent Double-Pulse Alarm
+      alert_03(now) {
+        for (let i = 0; i < 3; i++) {
+          const offset = i * 0.45;
+          playTone(880, now + offset, 0.14, 'sawtooth', 0.2);
+          playTone(698.46, now + offset + 0.16, 0.14, 'sawtooth', 0.2);
+        }
+      },
+
+      // alert_04: Retro Terminal Sonar Ping
+      alert_04(now) {
+        playTone(1046.50, now, 0.08, 'square', 0.15);
+        playTone(1318.51, now + 0.09, 0.35, 'sine', 0.25);
+      },
+
+      // alert_05: Soft Harmonic Notice Chord (Fmaj7 swell)
+      alert_05(now) {
+        playTone(349.23, now, 0.8, 'sine', 0.15);
+        playTone(440.00, now + 0.05, 0.8, 'sine', 0.15);
+        playTone(523.25, now + 0.1, 0.8, 'sine', 0.15);
+        playTone(659.25, now + 0.15, 0.9, 'sine', 0.15);
+      },
+
+      // alert_06: 4-Note PA Intercom Chime (G4 -> C5 -> E5 -> G5)
+      alert_06(now) {
+        playTone(392.00, now, 0.35, 'sine', 0.25);
+        playTone(523.25, now + 0.28, 0.35, 'sine', 0.25);
+        playTone(659.25, now + 0.56, 0.35, 'sine', 0.25);
+        playTone(783.99, now + 0.84, 0.75, 'sine', 0.28);
+      }
+    };
+
+    function playSoundEffect(soundId) {
+      if (!soundId || soundId === 'none') return;
+      unlockAudio();
+      const fn = SOUND_LIBRARY[soundId];
+      if (fn && audioCtx) {
+        fn(audioCtx.currentTime);
+      }
+    }
+
+    function previewSelectedSound() {
+      const soundId = document.getElementById('test-sound-select').value;
+      playSoundEffect(soundId);
+    }
+
+    // ==========================================
+    // 2. LIVE CLOCK & DATE
+    // ==========================================
     function updateClock() {
       const now = new Date();
       document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', {
@@ -314,7 +461,9 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    // 2. Poll Google Apps Script
+    // ==========================================
+    // 3. POLL GOOGLE APPS SCRIPT
+    // ==========================================
     async function pollFeed() {
       if (!API_URL || API_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) return;
 
@@ -325,7 +474,6 @@
         setOnline(true);
 
         if (data.message && data.message.id) {
-          // On initial page load, record the last ID so old alerts don't fire immediately
           if (isFirstLoad) {
             lastSeenId = data.message.id;
             isFirstLoad = false;
@@ -358,7 +506,9 @@
       }
     }
 
-    // 3. Queue & 30-Second Display Controller
+    // ==========================================
+    // 4. QUEUE & DISPLAY CONTROLLER
+    // ==========================================
     function processQueue() {
       if (isDisplaying || alertQueue.length === 0) return;
 
@@ -366,40 +516,45 @@
       const msg = alertQueue.shift();
       const durationSec = msg.duration || 30;
 
+      // Play sound effect if attached
+      if (msg.sound && msg.sound !== 'none') {
+        playSoundEffect(msg.sound);
+      }
+
       const overlay = document.getElementById('alert-overlay');
       const badge = document.getElementById('alert-badge');
       const title = document.getElementById('alert-title');
       const body = document.getElementById('alert-body');
       const fill = document.getElementById('progress-fill');
 
-      // Reset classes & apply type ('info', 'alert', 'success', 'warning')
       overlay.className = 'active type-' + (msg.type || 'info');
       badge.textContent = (msg.type || 'DISPATCH').toUpperCase();
       title.textContent = msg.title || 'NOTIFICATION';
       body.textContent = msg.body || '';
 
-      // Animate countdown bar smoothly
       fill.style.transition = 'none';
       fill.style.transform = 'scaleX(1)';
-      void fill.offsetWidth; // Force reflow
+      void fill.offsetWidth;
       fill.style.transition = `transform ${durationSec}s linear`;
       fill.style.transform = 'scaleX(0)';
 
       setTimeout(() => {
         overlay.classList.remove('active');
         isDisplaying = false;
-        setTimeout(processQueue, 300); // Brief pause before next queued alert
+        setTimeout(processQueue, 300);
       }, durationSec * 1000);
     }
 
-    // Local test helper
+    // Local test helper using the selected dropdown sound
     function triggerTest() {
+      const selectedSound = document.getElementById('test-sound-select').value;
       alertQueue.push({
         id: 'test-' + Date.now(),
         title: 'DOOR 02 RINGING',
         body: 'Visitor waiting at North Entrance.',
         type: 'alert',
-        duration: 10
+        duration: 10,
+        sound: selectedSound
       });
       processQueue();
     }
