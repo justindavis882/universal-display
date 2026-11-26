@@ -89,6 +89,16 @@
       gap: 1.5rem;
     }
 
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 1.3fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-row-3 { grid-template-columns: 1fr; }
+    }
+
     label {
       display: block;
       font-size: 0.8rem;
@@ -103,8 +113,8 @@
       border: 1px solid var(--border);
       color: var(--text);
       font-family: inherit;
-      font-size: 0.9rem;
-      padding: 0.7rem 0.9rem;
+      font-size: 0.88rem;
+      padding: 0.7rem 0.85rem;
       border-radius: 8px;
       margin-bottom: 1rem;
     }
@@ -112,6 +122,34 @@
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
+    }
+
+    .sound-input-wrap {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .sound-input-wrap select {
+      margin-bottom: 0;
+    }
+
+    .preview-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent-light);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 0 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .preview-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
     }
 
     .btn {
@@ -172,10 +210,17 @@
       color: var(--muted);
     }
 
+    .tag-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.3rem;
+    }
+
     .tag {
       font-size: 0.7rem;
       font-weight: 700;
-      padding: 0.25rem 0.55rem;
+      padding: 0.2rem 0.5rem;
       border-radius: 4px;
       text-transform: uppercase;
     }
@@ -184,6 +229,7 @@
     .tag-alert   { background: rgba(239, 68, 68, 0.15);  color: #fca5a5; }
     .tag-warning { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
     .tag-info    { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+    .tag-sound   { background: rgba(148, 163, 184, 0.12); color: var(--muted); font-size: 0.65rem; }
 
     /* Status Toast */
     #status-bar {
@@ -263,36 +309,48 @@
       <section class="card">
         <div class="card-title">2A. Quick Test Triggers</div>
         <div class="preset-grid">
-          <button class="preset-btn" onclick="sendPreset('WELCOME, OLLY', 'Badge Scan • Main Entrance', 'success', 30)">
+          <button class="preset-btn" onclick="sendPreset('WELCOME, OLLY', 'Badge Scan • Main Entrance', 'success', 30, 'alert_02')">
             <div class="preset-info">
               <strong>Employee Badge Tap</strong>
-              <span>Green theme • 30s duration</span>
+              <span>Green theme • 30s • Badge Scan chime</span>
             </div>
-            <span class="tag tag-success">SUCCESS</span>
+            <div class="tag-group">
+              <span class="tag tag-success">SUCCESS</span>
+              <span class="tag tag-sound">alert_02</span>
+            </div>
           </button>
 
-          <button class="preset-btn" onclick="sendPreset('DOOR 02 RINGING', 'Visitor waiting at North Entrance', 'alert', 30)">
+          <button class="preset-btn" onclick="sendPreset('DOOR 02 RINGING', 'Visitor waiting at North Entrance', 'alert', 30, 'alert_01')">
             <div class="preset-info">
               <strong>Doorbell Ring (Door 02)</strong>
-              <span>Pulsing red theme • 30s duration</span>
+              <span>Pulsing red • 30s • Two-Tone Doorbell</span>
             </div>
-            <span class="tag tag-alert">ALERT</span>
+            <div class="tag-group">
+              <span class="tag tag-alert">ALERT</span>
+              <span class="tag tag-sound">alert_01</span>
+            </div>
           </button>
 
-          <button class="preset-btn" onclick="sendPreset('DELIVERY ARRIVED', 'Package dropped at Front Desk', 'warning', 20)">
+          <button class="preset-btn" onclick="sendPreset('DELIVERY ARRIVED', 'Package dropped at Front Desk', 'warning', 20, 'alert_04')">
             <div class="preset-info">
               <strong>Courier / Delivery Alert</strong>
-              <span>Amber theme • 20s duration</span>
+              <span>Amber theme • 20s • Terminal Ping</span>
             </div>
-            <span class="tag tag-warning">WARNING</span>
+            <div class="tag-group">
+              <span class="tag tag-warning">WARNING</span>
+              <span class="tag tag-sound">alert_04</span>
+            </div>
           </button>
 
-          <button class="preset-btn" onclick="sendPreset('MEETING IN 5 MINS', 'Standup starting in Conference Room B', 'info', 15)">
+          <button class="preset-btn" onclick="sendPreset('MEETING IN 5 MINS', 'Standup starting in Conference Room B', 'info', 15, 'alert_06')">
             <div class="preset-info">
               <strong>General Announcement</strong>
-              <span>Blue theme • 15s duration</span>
+              <span>Blue theme • 15s • PA Intercom Chime</span>
             </div>
-            <span class="tag tag-info">INFO</span>
+            <div class="tag-group">
+              <span class="tag tag-info">INFO</span>
+              <span class="tag tag-sound">alert_06</span>
+            </div>
           </button>
         </div>
       </section>
@@ -307,19 +365,34 @@
           <label for="msg-body">Details (Body)</label>
           <input type="text" id="msg-body" placeholder="e.g., Checked in at 9:00 AM" />
 
-          <div class="grid-2" style="gap: 1rem; grid-template-columns: 1fr 1fr;">
+          <div class="form-row-3">
             <div>
               <label for="msg-type">Alert Theme</label>
               <select id="msg-type">
                 <option value="info">Info (Blue)</option>
                 <option value="success">Success (Green)</option>
                 <option value="warning">Warning (Amber)</option>
-                <option value="alert">Alert (Pulsing Red)</option>
+                <option value="alert">Alert (Red)</option>
               </select>
             </div>
             <div>
-              <label for="msg-duration">Duration (Seconds)</label>
+              <label for="msg-duration">Sec</label>
               <input type="number" id="msg-duration" value="30" min="3" max="300" />
+            </div>
+            <div>
+              <label for="msg-sound">Sound Effect</label>
+              <div class="sound-input-wrap">
+                <select id="msg-sound">
+                  <option value="alert_01">alert_01 (Doorbell)</option>
+                  <option value="alert_02">alert_02 (Badge)</option>
+                  <option value="alert_03">alert_03 (Urgent)</option>
+                  <option value="alert_04">alert_04 (Ping)</option>
+                  <option value="alert_05">alert_05 (Soft)</option>
+                  <option value="alert_06">alert_06 (PA Chime)</option>
+                  <option value="none">none (Silent)</option>
+                </select>
+                <button type="button" class="preview-btn" onclick="previewManualSound()" title="Preview sound locally">▶</button>
+              </div>
             </div>
           </div>
 
@@ -335,36 +408,38 @@
         <button class="copy-btn" onclick="copySnippet()">COPY JS HELPER</button>
       </div>
       <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem;">
-        Drop this helper function into any web app (badge scanner, POS, admin dashboard, or kiosk). Because Google Apps Script redirects POST requests, using <code>mode: 'no-cors'</code> with <code>text/plain</code> fires the alert immediately without browser CORS errors.
+        Drop this helper function into any web app (badge scanner, POS, admin dashboard, or kiosk). Pass any sound ID (<code>alert_01</code> through <code>alert_06</code>, or <code>none</code>) to trigger the screen's built-in synthesizer chime.
       </p>
 
-      <pre id="code-snippet">async function pushToSignage({ title, body = '', type = 'info', duration = 30 }) {
+      <pre id="code-snippet">async function pushToSignage({ title, body = '', type = 'info', duration = 30, sound = 'none' }) {
   const ENDPOINT = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
 
   await fetch(ENDPOINT, {
     method: 'POST',
     mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ title, body, type, duration })
+    body: JSON.stringify({ title, body, type, duration, sound })
   });
 }
 
 // --- USAGE EXAMPLES IN YOUR OTHER APPS ---
 
-// 1. Inside an employee check-in app:
+// 1. Employee badge check-in with ascending 3-note chime:
 pushToSignage({
   title: `WELCOME, ${employeeName.toUpperCase()}`,
   body: 'Shift started • Front Terminal',
   type: 'success',
-  duration: 30
+  duration: 30,
+  sound: 'alert_02'
 });
 
-// 2. Inside a smart doorbell or sensor webhook:
+// 2. Smart doorbell with classic two-tone chime:
 pushToSignage({
   title: 'DOOR 01 RINGING',
   body: 'Assistance needed at Lobby',
   type: 'alert',
-  duration: 30
+  duration: 30,
+  sound: 'alert_01'
 });</pre>
 
       <table>
@@ -372,7 +447,7 @@ pushToSignage({
           <tr>
             <th>JSON Key</th>
             <th>Type</th>
-            <th>Required</th>
+            <th>Default</th>
             <th>Accepted Values</th>
           </tr>
         </thead>
@@ -380,26 +455,32 @@ pushToSignage({
           <tr>
             <td><code>title</code></td>
             <td>String</td>
-            <td>Yes</td>
-            <td>Main large text displayed on screen (e.g., <code>"DOOR 02 RINGING"</code>)</td>
+            <td><code>'NOTIFICATION'</code></td>
+            <td>Main large headline text on screen</td>
           </tr>
           <tr>
             <td><code>body</code></td>
             <td>String</td>
-            <td>No</td>
-            <td>Smaller subtitle text underneath the headline</td>
+            <td><code>''</code></td>
+            <td>Secondary subtitle details underneath the headline</td>
           </tr>
           <tr>
             <td><code>type</code></td>
             <td>String</td>
-            <td>No</td>
-            <td><code>"info"</code> (default), <code>"success"</code>, <code>"warning"</code>, or <code>"alert"</code></td>
+            <td><code>'info'</code></td>
+            <td><code>"info"</code> (blue), <code>"success"</code> (green), <code>"warning"</code> (amber), <code>"alert"</code> (pulsing red)</td>
           </tr>
           <tr>
             <td><code>duration</code></td>
             <td>Number</td>
-            <td>No</td>
-            <td>Seconds to display before returning to clock (defaults to <code>30</code>)</td>
+            <td><code>30</code></td>
+            <td>Seconds to hold alert before returning to clock</td>
+          </tr>
+          <tr>
+            <td><code>sound</code></td>
+            <td>String</td>
+            <td><code>'none'</code></td>
+            <td><code>"alert_01"</code> (Doorbell), <code>"alert_02"</code> (Badge), <code>"alert_03"</code> (Urgent), <code>"alert_04"</code> (Ping), <code>"alert_05"</code> (Soft Chord), <code>"alert_06"</code> (PA Chime), or <code>"none"</code></td>
           </tr>
         </tbody>
       </table>
@@ -409,8 +490,86 @@ pushToSignage({
   <script>
     const urlInput = document.getElementById('api-url');
     const statusBar = document.getElementById('status-bar');
+    let audioCtx = null;
 
-    // Load saved URL from localStorage
+    // ==========================================
+    // WEB AUDIO PREVIEW SYNTHESIZER
+    // ==========================================
+    function playTone(freq, startTime, duration, type = 'sine', volume = 0.25) {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    }
+
+    const SOUND_LIBRARY = {
+      alert_01(now) {
+        playTone(659.25, now, 0.45, 'sine', 0.3);
+        playTone(523.25, now + 0.35, 0.75, 'sine', 0.3);
+      },
+      alert_02(now) {
+        playTone(523.25, now, 0.14, 'triangle', 0.25);
+        playTone(659.25, now + 0.12, 0.14, 'triangle', 0.25);
+        playTone(783.99, now + 0.24, 0.35, 'triangle', 0.28);
+      },
+      alert_03(now) {
+        for (let i = 0; i < 3; i++) {
+          const offset = i * 0.45;
+          playTone(880, now + offset, 0.14, 'sawtooth', 0.2);
+          playTone(698.46, now + offset + 0.16, 0.14, 'sawtooth', 0.2);
+        }
+      },
+      alert_04(now) {
+        playTone(1046.50, now, 0.08, 'square', 0.15);
+        playTone(1318.51, now + 0.09, 0.35, 'sine', 0.25);
+      },
+      alert_05(now) {
+        playTone(349.23, now, 0.8, 'sine', 0.15);
+        playTone(440.00, now + 0.05, 0.8, 'sine', 0.15);
+        playTone(523.25, now + 0.1, 0.8, 'sine', 0.15);
+        playTone(659.25, now + 0.15, 0.9, 'sine', 0.15);
+      },
+      alert_06(now) {
+        playTone(392.00, now, 0.35, 'sine', 0.25);
+        playTone(523.25, now + 0.28, 0.35, 'sine', 0.25);
+        playTone(659.25, now + 0.56, 0.35, 'sine', 0.25);
+        playTone(783.99, now + 0.84, 0.75, 'sine', 0.28);
+      }
+    };
+
+    function previewManualSound() {
+      const soundId = document.getElementById('msg-sound').value;
+      if (!soundId || soundId === 'none') {
+        setStatus('SOUND SET TO NONE (SILENT)', 'var(--muted)');
+        return;
+      }
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      SOUND_LIBRARY[soundId](audioCtx.currentTime);
+      setStatus(`PREVIEWING ${soundId.toUpperCase()}`, 'var(--accent-light)');
+    }
+
+    // ==========================================
+    // ENDPOINT & DISPATCH LOGIC
+    // ==========================================
     const savedUrl = localStorage.getItem('signage_api_url');
     if (savedUrl) {
       urlInput.value = savedUrl;
@@ -455,15 +614,15 @@ pushToSignage({
         });
 
         const time = new Date().toLocaleTimeString();
-        setStatus(`SENT "${payload.title}" AT ${time}`, 'var(--success)');
+        setStatus(`SENT "${payload.title}" [${payload.sound}] AT ${time}`, 'var(--success)');
       } catch (err) {
         console.error(err);
         setStatus('FAILED TO REACH ENDPOINT', 'var(--alert)');
       }
     }
 
-    function sendPreset(title, body, type, duration) {
-      dispatchAlert({ title, body, type, duration });
+    function sendPreset(title, body, type, duration, sound) {
+      dispatchAlert({ title, body, type, duration, sound });
     }
 
     function handleManualSubmit(e) {
@@ -472,8 +631,9 @@ pushToSignage({
       const body = document.getElementById('msg-body').value.trim();
       const type = document.getElementById('msg-type').value;
       const duration = Number(document.getElementById('msg-duration').value) || 30;
+      const sound = document.getElementById('msg-sound').value;
 
-      dispatchAlert({ title, body, type, duration });
+      dispatchAlert({ title, body, type, duration, sound });
     }
 
     function copySnippet() {
