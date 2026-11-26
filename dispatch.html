@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signage Dispatch & API Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05001F;
+      --surface: #0b062d;
+      --surface-alt: #110a3d;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-light: #60a5fa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --alert: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      padding: 2rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    h1 span {
+      color: var(--accent-light);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-light);
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-block { width: 100%; }
+
+    /* Preset Buttons */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: left;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border-color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-info strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .preset-info span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.25rem 0.55rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .tag-success { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .tag-alert   { background: rgba(239, 68, 68, 0.15);  color: #fca5a5; }
+    .tag-warning { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+    .tag-info    { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+
+    /* Status Toast */
+    #status-bar {
+      font-size: 0.85rem;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* Code Docs Section */
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 0.5rem;
+    }
+
+    .copy-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent-light);
+      font-family: inherit;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--accent-light);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>OLLYISAFISH // <span>SIGNAGE DISPATCH CONSOLE</span></h1>
+      <div id="status-bar">READY TO DISPATCH</div>
+    </header>
+
+    <!-- 1. Endpoint Setup -->
+    <section class="card">
+      <div class="card-title">1. Google Apps Script Endpoint</div>
+      <label for="api-url">Web App Deployment URL (Auto-saved in browser)</label>
+      <input type="url" id="api-url" placeholder="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec" />
+    </section>
+
+    <!-- 2. Testing & Manual Message Composer -->
+    <div class="grid-2">
+      <!-- Quick Test Triggers -->
+      <section class="card">
+        <div class="card-title">2A. Quick Test Triggers</div>
+        <div class="preset-grid">
+          <button class="preset-btn" onclick="sendPreset('WELCOME, OLLY', 'Badge Scan • Main Entrance', 'success', 30)">
+            <div class="preset-info">
+              <strong>Employee Badge Tap</strong>
+              <span>Green theme • 30s duration</span>
+            </div>
+            <span class="tag tag-success">SUCCESS</span>
+          </button>
+
+          <button class="preset-btn" onclick="sendPreset('DOOR 02 RINGING', 'Visitor waiting at North Entrance', 'alert', 30)">
+            <div class="preset-info">
+              <strong>Doorbell Ring (Door 02)</strong>
+              <span>Pulsing red theme • 30s duration</span>
+            </div>
+            <span class="tag tag-alert">ALERT</span>
+          </button>
+
+          <button class="preset-btn" onclick="sendPreset('DELIVERY ARRIVED', 'Package dropped at Front Desk', 'warning', 20)">
+            <div class="preset-info">
+              <strong>Courier / Delivery Alert</strong>
+              <span>Amber theme • 20s duration</span>
+            </div>
+            <span class="tag tag-warning">WARNING</span>
+          </button>
+
+          <button class="preset-btn" onclick="sendPreset('MEETING IN 5 MINS', 'Standup starting in Conference Room B', 'info', 15)">
+            <div class="preset-info">
+              <strong>General Announcement</strong>
+              <span>Blue theme • 15s duration</span>
+            </div>
+            <span class="tag tag-info">INFO</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Custom Message Form -->
+      <section class="card">
+        <div class="card-title">2B. Send Manual Message</div>
+        <form id="manual-form" onsubmit="handleManualSubmit(event)">
+          <label for="msg-title">Headline (Title)</label>
+          <input type="text" id="msg-title" placeholder="e.g., WELCOME, JOSEPH" required />
+
+          <label for="msg-body">Details (Body)</label>
+          <input type="text" id="msg-body" placeholder="e.g., Checked in at 9:00 AM" />
+
+          <div class="grid-2" style="gap: 1rem; grid-template-columns: 1fr 1fr;">
+            <div>
+              <label for="msg-type">Alert Theme</label>
+              <select id="msg-type">
+                <option value="info">Info (Blue)</option>
+                <option value="success">Success (Green)</option>
+                <option value="warning">Warning (Amber)</option>
+                <option value="alert">Alert (Pulsing Red)</option>
+              </select>
+            </div>
+            <div>
+              <label for="msg-duration">Duration (Seconds)</label>
+              <input type="number" id="msg-duration" value="30" min="3" max="300" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-block">PUSH TO SIGNAGE SCREEN</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- 3. Developer Integration Guide -->
+    <section class="card">
+      <div class="card-title">
+        <span>3. How to Trigger Alerts From Another App</span>
+        <button class="copy-btn" onclick="copySnippet()">COPY JS HELPER</button>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem;">
+        Drop this helper function into any web app (badge scanner, POS, admin dashboard, or kiosk). Because Google Apps Script redirects POST requests, using <code>mode: 'no-cors'</code> with <code>text/plain</code> fires the alert immediately without browser CORS errors.
+      </p>
+
+      <pre id="code-snippet">async function pushToSignage({ title, body = '', type = 'info', duration = 30 }) {
+  const ENDPOINT = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+  await fetch(ENDPOINT, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ title, body, type, duration })
+  });
+}
+
+// --- USAGE EXAMPLES IN YOUR OTHER APPS ---
+
+// 1. Inside an employee check-in app:
+pushToSignage({
+  title: `WELCOME, ${employeeName.toUpperCase()}`,
+  body: 'Shift started • Front Terminal',
+  type: 'success',
+  duration: 30
+});
+
+// 2. Inside a smart doorbell or sensor webhook:
+pushToSignage({
+  title: 'DOOR 01 RINGING',
+  body: 'Assistance needed at Lobby',
+  type: 'alert',
+  duration: 30
+});</pre>
+
+      <table>
+        <thead>
+          <tr>
+            <th>JSON Key</th>
+            <th>Type</th>
+            <th>Required</th>
+            <th>Accepted Values</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>title</code></td>
+            <td>String</td>
+            <td>Yes</td>
+            <td>Main large text displayed on screen (e.g., <code>"DOOR 02 RINGING"</code>)</td>
+          </tr>
+          <tr>
+            <td><code>body</code></td>
+            <td>String</td>
+            <td>No</td>
+            <td>Smaller subtitle text underneath the headline</td>
+          </tr>
+          <tr>
+            <td><code>type</code></td>
+            <td>String</td>
+            <td>No</td>
+            <td><code>"info"</code> (default), <code>"success"</code>, <code>"warning"</code>, or <code>"alert"</code></td>
+          </tr>
+          <tr>
+            <td><code>duration</code></td>
+            <td>Number</td>
+            <td>No</td>
+            <td>Seconds to display before returning to clock (defaults to <code>30</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('api-url');
+    const statusBar = document.getElementById('status-bar');
+
+    // Load saved URL from localStorage
+    const savedUrl = localStorage.getItem('signage_api_url');
+    if (savedUrl) {
+      urlInput.value = savedUrl;
+      updateSnippetUrl(savedUrl);
+    }
+
+    urlInput.addEventListener('input', () => {
+      const val = urlInput.value.trim();
+      localStorage.setItem('signage_api_url', val);
+      updateSnippetUrl(val || 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE');
+    });
+
+    function updateSnippetUrl(url) {
+      const snippet = document.getElementById('code-snippet');
+      snippet.textContent = snippet.textContent.replace(
+        /const ENDPOINT = '.*?';/,
+        `const ENDPOINT = '${url}';`
+      );
+    }
+
+    function setStatus(msg, color = 'var(--accent-light)') {
+      statusBar.textContent = msg;
+      statusBar.style.color = color;
+    }
+
+    async function dispatchAlert(payload) {
+      const endpoint = urlInput.value.trim();
+      if (!endpoint) {
+        setStatus('ERROR: PASTE YOUR GOOGLE APPS SCRIPT URL FIRST', 'var(--alert)');
+        urlInput.focus();
+        return;
+      }
+
+      setStatus('SENDING DISPATCH...', 'var(--warning)');
+
+      try {
+        await fetch(endpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        const time = new Date().toLocaleTimeString();
+        setStatus(`SENT "${payload.title}" AT ${time}`, 'var(--success)');
+      } catch (err) {
+        console.error(err);
+        setStatus('FAILED TO REACH ENDPOINT', 'var(--alert)');
+      }
+    }
+
+    function sendPreset(title, body, type, duration) {
+      dispatchAlert({ title, body, type, duration });
+    }
+
+    function handleManualSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('msg-title').value.trim();
+      const body = document.getElementById('msg-body').value.trim();
+      const type = document.getElementById('msg-type').value;
+      const duration = Number(document.getElementById('msg-duration').value) || 30;
+
+      dispatchAlert({ title, body, type, duration });
+    }
+
+    function copySnippet() {
+      const text = document.getElementById('code-snippet').textContent;
+      navigator.clipboard.writeText(text);
+      setStatus('COPIED JS HELPER TO CLIPBOARD', 'var(--success)');
+    }
+  </script>
+</body>
+</html>
