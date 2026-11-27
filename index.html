@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Universal Signage Display</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2305001F'/><circle cx='50' cy='50' r='24' fill='%233b82f6'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
   <style>
@@ -462,19 +463,28 @@
     };
 
     async function fetchWeather() {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${WEATHER_CONFIG.lat}&longitude=${WEATHER_CONFIG.lon}¤t=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph`;
-
+      const params = new URLSearchParams({
+        latitude: WEATHER_CONFIG.lat,
+        longitude: WEATHER_CONFIG.lon,
+        current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m',
+        temperature_unit: 'fahrenheit',
+        wind_speed_unit: 'mph'
+      });
+    
+      const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+    
       try {
         const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const cur = data.current;
-
+    
         const temp = Math.round(cur.temperature_2m);
         const feelsLike = Math.round(cur.apparent_temperature);
         const humidity = Math.round(cur.relative_humidity_2m);
         const wind = Math.round(cur.wind_speed_10m);
         const info = WMO_CODES[cur.weather_code] || { label: 'CONDITIONS NOMINAL', icon: 'cloud' };
-
+    
         document.getElementById('weather-temp').textContent = `${temp}°F`;
         document.getElementById('weather-desc').textContent = info.label;
         document.getElementById('weather-meta').textContent =
