@@ -425,12 +425,20 @@
       }
     };
 
-    function playSoundEffect(soundId) {
+    async function playSoundEffect(rawSoundId) {
+      const soundId = String(rawSoundId || '').trim().toLowerCase();
       if (!soundId || soundId === 'none') return;
+    
       unlockAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+    
       const fn = SOUND_LIBRARY[soundId];
-      if (fn && audioCtx) {
+      if (fn && audioCtx && audioCtx.state === 'running') {
         fn(audioCtx.currentTime);
+      } else {
+        console.warn('Sound blocked or unknown ID:', soundId, 'Audio state:', audioCtx?.state);
       }
     }
 
