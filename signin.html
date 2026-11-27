@@ -217,10 +217,10 @@
 
       try {
         await pushToSignage({
-          title: `${guestName.toUpperCase()} is at the door.`,
-          body: 'Please greet them.',
-          type: 'success',
-          duration: 30,
+          title: `${guestName.toUpperCase()}`,
+          body: 'is at MAIN ENTRANCE.',
+          type: 'info',
+          duration: 15,
           sound: 'alert_01'
         });
       } catch (err) {
